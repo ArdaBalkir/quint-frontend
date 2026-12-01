@@ -49,11 +49,11 @@ export default function CreationDialog({
   const collabName = localStorage.getItem("bucketName");
   const seriesKey = JSON.stringify([collabName, projectName, seriesName]);
   const inventoryReady = existingImages.key === seriesKey && !existingImages.error;
-  const fileErrors = validateSectionNames(
+  const fileWarnings = validateSectionNames(
     filesToUpload.map((file) => file.name),
     inventoryReady ? existingImages.names : [],
   );
-  const hasNamingErrors = fileErrors.some(Boolean);
+  const hasNamingWarnings = fileWarnings.some(Boolean);
 
   useEffect(() => {
     if (!open || !seriesName || !projectName) {
@@ -179,20 +179,8 @@ export default function CreationDialog({
       return;
     }
 
-    if (!inventoryReady || hasNamingErrors) {
-      showError("Fix filename errors first.");
-      return;
-    }
-
     setIsUploading(true);
     try {
-      // Recheck immediately before writing in case the series changed while open.
-      const names = await fetchSeriesImageNames(token, collabName, projectName, seriesName);
-      setExistingImages({ key: seriesKey, names, error: null });
-      if (validateSectionNames(filesToUpload.map((file) => file.name), names).some(Boolean)) {
-        showError("Some section numbers are already in use.");
-        return;
-      }
       await uploadFiles();
       onUploadComplete?.();
       onClose();
@@ -262,7 +250,7 @@ export default function CreationDialog({
 
           <Alert severity="info" sx={{ mb: 2 }}>{SECTION_NAMING_HELP}</Alert>
           {seriesName && !inventoryReady && (
-            <Alert severity={existingImages.key === seriesKey && existingImages.error ? "error" : "info"} sx={{ mb: 2 }}
+            <Alert severity={existingImages.key === seriesKey && existingImages.error ? "warning" : "info"} sx={{ mb: 2 }}
               action={existingImages.key === seriesKey && existingImages.error ? (
                 <Button onClick={() => {
                   setExistingImages({ key: null, names: [], error: null });
@@ -275,10 +263,12 @@ export default function CreationDialog({
                 : "Checking existing sections…"}
             </Alert>
           )}
-          {hasNamingErrors && (
-            <Alert severity="error" sx={{ mb: 2 }}>Fix or remove the highlighted files.</Alert>
+          {hasNamingWarnings && (
+            <Alert severity="warning" sx={{ mb: 2 }}>
+              Some filenames don't match the recommended section naming. You can still upload them.
+            </Alert>
           )}
-          <UploadZone files={filesToUpload} fileErrors={fileErrors} onFilesSelected={handleFilesSelected} isUploading={isUploading} />
+          <UploadZone files={filesToUpload} fileWarnings={fileWarnings} onFilesSelected={handleFilesSelected} isUploading={isUploading} />
           {isUploading && (
             <Box sx={{ width: "100%", mt: 2 }}>
               <DialogContentText>
@@ -296,7 +286,7 @@ export default function CreationDialog({
           <Button onClick={onClose} disabled={isUploading}>
             Cancel
           </Button>
-          <Button onClick={handleSubmit} disabled={isUploading || !seriesName || !filesToUpload.length || !inventoryReady || hasNamingErrors}>
+          <Button onClick={handleSubmit} disabled={isUploading || !seriesName || !filesToUpload.length}>
             {isUploading ? "Uploading..." : "Submit"}
           </Button>
         </DialogActions>

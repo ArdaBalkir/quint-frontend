@@ -13,7 +13,7 @@ import {
 import { CloudUpload, Delete, InsertDriveFile } from "@mui/icons-material";
 import { formatFileSize } from "../utils/fileUtils";
 
-const FileList = ({ files, errors, onRemove, disabled }) => (
+const FileList = ({ files, errors, warnings, onRemove, disabled }) => (
   <List sx={{ p: 0 }}>
     {files.map((file, index) => (
       <ListItem
@@ -96,6 +96,11 @@ const FileList = ({ files, errors, onRemove, disabled }) => (
                 {errors[index]}
               </Typography>
             )}
+            {!errors[index] && warnings[index] && (
+              <Typography variant="caption" color="warning.main" role="status">
+                {warnings[index]}
+              </Typography>
+            )}
           </Box>
         </Box>
       </ListItem>
@@ -111,6 +116,7 @@ const UploadZone = ({
   isUploading = false,
   files: selectedFiles,
   fileErrors = [],
+  fileWarnings = [],
 }) => {
   const [localFiles, setLocalFiles] = useState([]);
   const [rejections, setRejections] = useState([]);
@@ -247,7 +253,7 @@ const UploadZone = ({
               },
             }}
           >
-            <FileList files={files} errors={fileErrors} onRemove={handleRemove} disabled={isUploading} />
+            <FileList files={files} errors={fileErrors} warnings={fileWarnings} onRemove={handleRemove} disabled={isUploading} />
           </Paper>
         </Box>
       )}

@@ -139,11 +139,11 @@ const QuickActions = ({
     });
   }, [rawStats, pyramidStats, walnContent]);
 
-  const sectionErrors = useMemo(() => {
-    const errors = validateSectionNames(unifiedFiles.map((file) => file.fileName));
-    return new Map(unifiedFiles.map((file, index) => [file.id, errors[index]]));
+  const sectionWarnings = useMemo(() => {
+    const warnings = validateSectionNames(unifiedFiles.map((file) => file.fileName));
+    return new Map(unifiedFiles.map((file, index) => [file.id, warnings[index]]));
   }, [unifiedFiles]);
-  const hasNamingErrors = [...sectionErrors.values()].some(Boolean);
+  const hasNamingWarnings = [...sectionWarnings.values()].some(Boolean);
 
   let pyramidCount = pyramidStats?.zips?.length ?? 0;
   const [user, setUser] = useState(null);
@@ -297,11 +297,6 @@ const QuickActions = ({
   const processTiffFiles = async () => {
     if (!braininfo || !unifiedFiles.length) {
       showWarning("No TIFF files found to process");
-      return;
-    }
-
-    if (hasNamingErrors) {
-      showError("Fix section naming errors first.");
       return;
     }
 
@@ -739,9 +734,9 @@ const QuickActions = ({
                 </Button>
               </Box>
               {/* Unified Image Table */}
-              {hasNamingErrors && (
-                <Alert severity="error" sx={{ mb: 2 }}>
-                  Fix highlighted section names before converting.
+              {hasNamingWarnings && (
+                <Alert severity="warning" sx={{ mb: 2 }}>
+                  Some section names have warnings. Downstream matching works best with unique _s + 1–4 digits.
                 </Alert>
               )}
               <TableContainer
@@ -772,7 +767,6 @@ const QuickActions = ({
                         return (
                           <TableRow
                             key={file.id}
-                            aria-invalid={Boolean(sectionErrors.get(file.id))}
                             sx={{
                               "&:last-child td, &:last-child th": {
                                 border: 0,
@@ -788,8 +782,8 @@ const QuickActions = ({
                               </Typography>
                             </TableCell>
                             <TableCell>
-                              <Typography variant="body2" color={sectionErrors.get(file.id) ? "error" : "text.primary"}>
-                                {sectionErrors.get(file.id) || getSectionNumber(file.fileName)}
+                              <Typography variant="body2" color={sectionWarnings.get(file.id) ? "warning.main" : "text.primary"}>
+                                {sectionWarnings.get(file.id) ?? getSectionNumber(file.fileName)}
                               </Typography>
                             </TableCell>
                             <TableCell>
@@ -965,7 +959,7 @@ const QuickActions = ({
                 <Button
                   variant="outlined"
                   disabled={
-                    isProcessing || pyramidComplete || brainStats.files === 0 || hasNamingErrors
+                    isProcessing || pyramidComplete || brainStats.files === 0
                   }
                   onClick={() => {
                     processTiffFiles();
